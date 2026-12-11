@@ -108,6 +108,8 @@
     clearTimeout(engineDebounceTimer)
     cancelUiFlush()
     document.body.style.overflow = ''
+    clearTimeout(navHoldTimer)
+    clearInterval(navRepeatTimer)
   })
 
   //reads the URL (route) and lets the page change it (router)
@@ -658,28 +660,48 @@
     el.scrollTo({ left: Math.max(0, target), behavior })
   }
 
-  // Tap = previous/next, hold = jump to start/end
-  //timer for holding the prev/next buttons
+    // Tap = one step, hold = keep stepping
   let navHoldTimer = null
+  let navRepeatTimer = null
   let navHoldFired = false
-  //starts the hold timer: after 450 ms it jumps to the start or end
+  const NAV_HOLD_DELAY = 350
+  const NAV_HOLD_INTERVAL = 110
+
+  //can we still step in this direction?
+  function navCanStep(kind) {
+    if (isImporting.value) return false
+    return kind === 'prev'
+      ? currentNode.value.parent !== null
+      : currentNode.value.children.length > 0
+  }
+
+  //after a short delay, starts repeating the step while the finger stays down
   function navDown(kind) {
     navHoldFired = false
-    clearTimeout(navHoldTimer)
+    navUp()
     navHoldTimer = setTimeout(() => {
+      navHoldTimer = null
       navHoldFired = true
-      if (navigator.vibrate) navigator.vibrate(8)
-      if (kind === 'prev') goToStart()
-      else goToEnd()
-    }, 450)
+      navKeyHeld = true //instant scrolling instead of smooth while repeating
+      const tick = () => {
+        if (!navCanStep(kind)) { navUp(); return }
+        stepMove(kind, true) //engine is debounced while repeating
+      }
+      navRepeatTimer = setInterval(tick, NAV_HOLD_INTERVAL)
+      tick()
+    }, NAV_HOLD_DELAY)
   }
-  //cancels the hold timer when the finger lifts
-  function navUp() { clearTimeout(navHoldTimer) }
-  //a short tap goes one move back or forward (a long hold is ignored here)
-  function navClick(kind) {
-    if (navHoldFired) { navHoldFired = false; return }
-    if (kind === 'prev') undoAccuracy()
-    else redoAccuracy()
+
+  //stops the hold timer / repeat, then analyzes the final position
+  function navUp() {
+    clearTimeout(navHoldTimer)
+    navHoldTimer = null
+    if (navRepeatTimer) {
+      clearInterval(navRepeatTimer)
+      navRepeatTimer = null
+      navKeyHeld = false
+      scheduleEngineAfterNav(true)
+    }
   }
 
   // ===== TREE EDITING ========================================================
