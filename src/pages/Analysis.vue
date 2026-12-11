@@ -664,7 +664,7 @@
   let navHoldTimer = null
   let navRepeatTimer = null
   let navHoldFired = false
-  const NAV_HOLD_DELAY = 350
+  const NAV_HOLD_DELAY = 200
   const NAV_HOLD_INTERVAL = 110
 
   //can we still step in this direction?
@@ -701,6 +701,15 @@
       navRepeatTimer = null
       navKeyHeld = false
       scheduleEngineAfterNav(true)
+    }
+  }
+
+  //handles a simple tap (click) on the next/prev buttons
+  function navClick(kind) {
+    // If a long-press hold already fired, ignore the subsequent click event
+    if (navHoldFired) return 
+    if (navCanStep(kind)) {
+      stepMove(kind, false) // false = not from key repeat, so engine runs immediately
     }
   }
 
