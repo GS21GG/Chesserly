@@ -96,25 +96,10 @@ const rawSvgs = {
   'w-k': `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" role="img" stroke-linecap="round" stroke-linejoin="round"><title>White king</title><defs><path id="a" d="M18.58 44c0-5 13.91-9 31.42-9 17.51 0 31.42 4 31.42 9-1.03 9-7.73 23-13.91 33H32.49c-6.18-10-12.88-24-13.91-33z"/><path id="b" d="M22.19 90v-3c0-7 4.63-10.5 12.36-11q15.45-1.5 30.9 0c7.73.5 12.36 4 12.36 11v3z"/><path id="c" d="M45.88 8h8.24v8.5h9.27v8h-9.27V37h-8.24V24.5h-9.27v-8h9.27z"/><clipPath id="d"><use href="#b"/></clipPath><clipPath id="e"><use href="#a"/></clipPath><clipPath id="f"><use href="#c"/></clipPath></defs><use href="#c" fill="#F7F7F5"/><path d="M52.06 24h4.12v15h-10.3v-4c5.15 0 6.18-5 6.18-11z" clip-path="url(#f)" fill="#BEBBB8"/><use href="#c" fill="none" stroke="#3B3836" stroke-width="2.325"/><use href="#a" fill="#F7F7F5"/><path d="M61.33 35c9.27 3 10.3 8 8.24 16-2.06 10-6.69 20-10.3 26h12.36l12.36-30-4.12-13z" clip-path="url(#e)" fill="#BEBBB8"/><use href="#a" fill="none" stroke="#3B3836" stroke-width="2.325"/><use href="#b" fill="#F7F7F5"/><path d="M62.36 75c8.24 3 10.3 9 7.72 15h9.79V77z" clip-path="url(#d)" fill="#BEBBB8"/><use href="#b" fill="none" stroke="#3B3836" stroke-width="2.325"/></svg>`
 }
 
-let defsMarkup = '<defs>'
+const pieceSrc = {}
 for (const [key, svg] of Object.entries(rawSvgs)) {
-  let processed = svg
-    .replace(/id="([a-f])"/g, `id="${uid}-${key}-$1"`)
-    .replace(/href="#([a-f])"/g, `href="#${uid}-${key}-$1"`)
-    .replace(/url\(#([a-f])\)/g, `url(#${uid}-${key}-$1)`)
-    .replace(/<svg[^>]*>/, '')
-    .replace(/<\/svg>/, '')
-  defsMarkup += `<g id="${uid}-${key}" stroke-linecap="round" stroke-linejoin="round">${processed}</g>`
+  pieceSrc[key] = 'data:image/svg+xml,' + encodeURIComponent(svg)
 }
-defsMarkup += '</defs>'
-
-const useHref = p => `#${uid}-${p.color}-${p.type}`
-
-const pieceViewBox = computed(() => {
-  const s = 100 / (cfg.pieceScale || 0.74)
-  const o = (100 - s) / 2
-  return `${o.toFixed(2)} ${o.toFixed(2)} ${s.toFixed(2)} ${s.toFixed(2)}`
-})
 
 /* ════════════════════════ 3 · STATE ════════════════════════ */
 let chess = new Chess()
@@ -185,7 +170,7 @@ const sqStyle = sq => {
 function pieceStyle(p) {
   const dragging = dragMoved.value && p.id === draggingId.value
   const s = {
-    transform: dragging ? 'translate3d(var(--dx, 0px), var(--dy, 0px), 0)' : gridTransform(p.square),
+    transform: dragging ? `translate3d(${pendX}px, ${pendY}px, 0)` : gridTransform(p.square),
     zIndex: p.captured ? 5 : (dragging ? 60 : p.moving ? 30 : 10)
   }
   if (cellSize.value) { s.width = cellSize.value; s.height = cellSize.value }
@@ -483,11 +468,9 @@ function promoBtnStyle(i) {
 
 function applyDragVars() {
   const d = dragState
-  if (d && d.el) {
-    d.el.style.setProperty('--dx', pendX + 'px')
-    d.el.style.setProperty('--dy', pendY + 'px')
-  }
+  if (d && d.el) d.el.style.transform = `translate3d(${pendX}px, ${pendY}px, 0)`
 }
+
 function placeDrag(e, now) {
   const r = rectCache || rootEl.value.getBoundingClientRect()
   pendX = e.clientX - r.left - r.width / 16
@@ -724,6 +707,7 @@ const rootStyle = computed(() => {
   const s = { '--cb-move-ms': moveMs.value + 'ms', cursor: rootCursor.value }
   if (cfg.colors?.light) s['--cb-light'] = cfg.colors.light
   if (cfg.colors?.dark) s['--cb-dark'] = cfg.colors.dark
+  s['--cb-piece-size'] = cfg.pieceScale * 100 + '%'
   return s
 })
 
@@ -831,8 +815,6 @@ onBeforeUnmount(() => {
     @pointercancel="onPointerCancel"
     @contextmenu.prevent
   >
-    <svg class="cb-defs" aria-hidden="true" focusable="false" v-html="defsMarkup"></svg>
-
     <div class="cb-board" aria-hidden="true"></div>
 
     <div class="cb-layer" aria-hidden="true">
@@ -860,7 +842,7 @@ onBeforeUnmount(() => {
           :class="{ pop: p.pop }"
           :style="{ animationDelay: p.spawn ? p.spawnDelay + 'ms' : undefined }"
         >
-          <svg :viewBox="pieceViewBox"><use :href="useHref(p)" /></svg>
+          <img :src="pieceSrc[p.color + '-' + p.type]" alt="" draggable="false" />
         </div>
       </div>
     </div>
@@ -907,7 +889,7 @@ onBeforeUnmount(() => {
         @pointerdown.stop
         @click.stop="choosePromo(t)"
       >
-        <svg :viewBox="pieceViewBox"><use :href="`#${uid}-${promo.color}-${t}`" /></svg>
+        <img :src="pieceSrc[promo.color + '-' + t]" alt="" draggable="false" />
       </button>
     </template>
   </div>
@@ -1034,6 +1016,14 @@ onBeforeUnmount(() => {
 .cb-promo-btn:hover svg { transform: scale(1.12); }
 .cb-promo-btn:focus-visible { outline: 2px solid #F2C14E; outline-offset: 2px; }
 .cb-promo-btn svg { width: 100%; height: 100%; transition: transform 0.12s ease; }
+
+.cb-piece { will-change: transform; transition-timing-function: cubic-bezier(0.22, 0.7, 0.25, 1); }
+.cb-piece.snap { transition: transform 80ms ease-out; }
+.cb-piece-inner { display: flex; align-items: center; justify-content: center; transition: transform 0.12s ease-out; }
+.cb-piece-inner img, .cb-promo-btn img { width: var(--cb-piece-size); height: var(--cb-piece-size); }
+.cb-piece.dragging .cb-piece-inner { transform: scale(1.1); }
+.cb-piece.dragging img { filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.35)); }
+.cb-promo-btn { display: flex; align-items: center; justify-content: center; }
 
 .cb-no-anim .cb-piece { transition: none !important; }
 .cb-no-anim .cb-piece-inner { transition: none !important; animation: none !important; }

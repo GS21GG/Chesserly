@@ -1058,7 +1058,9 @@
     attachMove(sanMove, uci)
     movesListUCI.value.push(uci)
     if (sanMove.captured) applyCaptureDelta(sanMove, 1)
-    requestAnalysisForNewMove()
+    accuracyRun++          // ignore old engine results
+    cancelUiFlush()
+    requestAnimationFrame(() => setTimeout(requestAnalysisForNewMove))
   }
 
   //goes back one move
@@ -2196,7 +2198,7 @@
                @board-created="onBoardCreated"
                :board-config="{
                  coordinates: true,
-                 animation: { enabled: true, duration: 100 },
+                 animation: { enabled: true, duration: 125 },
                  colors: {
                    light: 'var(--board-light)',
                    dark: 'var(--board-dark)'
