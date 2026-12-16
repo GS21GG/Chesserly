@@ -43,7 +43,7 @@ export function accColorForWeight(w) {
 }
 
 export function fmtAcc(v) {
-  return v === null || v === undefined ? '—' : v.toFixed(1) + '%'
+  return v === null || v === undefined ? '—' : Math.round(v) + '%'
 }
 
 export function accuracyToClass(acc) {

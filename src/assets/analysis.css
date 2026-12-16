@@ -2443,3 +2443,49 @@ input:focus-visible {
   transform: translate(-35%, -65%) !important;
   z-index: 8;
 }
+
+/* analysis.css — single unified panel with hairline dividers instead of stacked cards */
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(340px, 560px) minmax(300px, 1fr);
+  gap: 1.5rem;
+  padding: 1.25rem;
+  align-items: start;
+}
+
+.analysis-column {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-panel);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.analysis-section {
+  padding: 1rem;
+}
+
+.analysis-section + .analysis-section {
+  border-block-start: 1px solid var(--hairline);
+}
+
+/* Remove dark inner box-in-box around moves and tables */
+.moveslist {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.move-row.is-current {
+  background: rgba(106, 166, 255, 0.16);
+}
+
+/* Snappy eval bar updates without floaty lag */
+.whiteeval,
+.blackeval {
+  transition: height 160ms ease-out;
+}
