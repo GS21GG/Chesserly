@@ -850,18 +850,18 @@ onBeforeUnmount(() => {
     <svg class="cb-shapes" viewBox="0 0 8 8" aria-hidden="true">
       <g v-for="s in renderedShapes" :key="s.key" :opacity="s.opacity" :class="{ 'cb-shape-in': !s.preview }">
         <template v-if="s.circle">
-          <circle :cx="s.cx" :cy="s.cy" r="0.43" fill="none" stroke="rgba(0,0,0,0.16)" stroke-width="0.19" />
-          <circle :cx="s.cx" :cy="s.cy" r="0.43" :fill="s.color" fill-opacity="0.12" :stroke="s.color" stroke-width="0.11" />
+          <circle :cx="s.cx" :cy="s.cy" r="0.45" fill="none" stroke="rgba(0,0,0,0.16)" stroke-width="0.07" />
+          <circle :cx="s.cx" :cy="s.cy" r="0.45" :fill="s.color" fill-opacity="0.12" :stroke="s.color" stroke-width="0.05" />
         </template>
         <template v-else>
           <linearGradient :id="s.gid" gradientUnits="userSpaceOnUse" :x1="s.gx1" :y1="s.gy1" :x2="s.gx2" :y2="s.gy2">
             <stop offset="0" :stop-color="s.color" stop-opacity="0.5" />
             <stop offset="1" :stop-color="s.color" stop-opacity="1" />
           </linearGradient>
-          <path :d="s.path" fill="none" stroke="rgba(0,0,0,0.16)" stroke-width="0.32" stroke-linecap="round" stroke-linejoin="round" />
-          <path :d="s.path" fill="none" :stroke="`url(#${s.gid})`" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" />
-          <polygon :points="s.head" fill="rgba(0,0,0,0.16)" stroke="rgba(0,0,0,0.16)" stroke-width="0.1" stroke-linejoin="round" />
-          <polygon :points="s.head" :fill="s.color" :stroke="s.color" stroke-width="0.06" stroke-linejoin="round" />
+          <path :d="s.path" fill="none" stroke="rgba(0,0,0,0.16)" stroke-width="0.15" stroke-linecap="round" stroke-linejoin="round" />
+          <path :d="s.path" fill="none" :stroke="`url(#${s.gid})`" stroke-width="0.15" stroke-linecap="round" stroke-linejoin="round" />
+          <polygon :points="s.head" fill="rgba(0,0,0,0.16)" stroke="rgba(0,0,0,0.16)" stroke-width="0.05" stroke-linejoin="round" />
+          <polygon :points="s.head" :fill="s.color" :stroke="s.color" stroke-width="0.03" stroke-linejoin="round" />
         </template>
       </g>
     </svg>

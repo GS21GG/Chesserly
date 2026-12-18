@@ -34,15 +34,6 @@
 <template>
   <aside class="title-container" :class="{ 'menu-open': menuOpen }">
     <div class="title-top">
-      <button
-        class="menu-toggle"
-        :aria-expanded="menuOpen"
-        aria-label="Navigation menu"
-        @click="menuOpen = !menuOpen"
-      >
-        {{ menuOpen ? '✕' : '☰' }}
-      </button>
-
       <h1 class="title" @click="analyzeClick()">
         <svg class="logo" viewBox="228 68 796 1072" aria-hidden="true">
           <defs>
@@ -62,6 +53,15 @@
         </svg>
         <span class="title-text">Chesserly</span>
       </h1>
+
+      <button
+        class="menu-toggle"
+        :aria-expanded="menuOpen"
+        aria-label="Navigation menu"
+        @click="menuOpen = !menuOpen"
+      >
+        {{ menuOpen ? '✕' : '☰' }}
+      </button>
     </div>
 
     <div v-if="menuOpen" class="menu-backdrop" @click="menuOpen = false"></div>
@@ -309,17 +309,15 @@
     }
 
     .title-top {
-      display: flex;
+      display: grid;
+      grid-template-columns: 2.2rem minmax(0, 1fr) 2.2rem;
       align-items: center;
-      justify-content: center;
-      position: relative;
       width: 100%;
       padding: 0;
     }
 
     .menu-toggle {
-      position: absolute;
-      left: 0;
+      grid-column: 1;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -333,6 +331,7 @@
     }
 
     .title {
+      grid-column: 2;
       justify-content: center;
     }
 
