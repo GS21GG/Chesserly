@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://chesserly.blitzo.workers.dev/sitemap.xml

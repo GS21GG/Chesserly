@@ -5,8 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Analyze your chess games for free. Discover your mistakes, unlock deep engine insights, and elevate your play with Chesserly's instant game review.">
     <meta name="google-site-verification" content="JE9-kki5TOk-uWFOZ2KYJlvUIps_-g4CG97jWdUV7Xc" />
-    
+
     <title>Chesserly | Free Chess Game Review</title>
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Chesserly | Free Chess Game Review">
+    <meta property="og:description" content="Analyze your chess games for free.">
+    <meta property="og:image" content="https://chesserly.blitzo.workers.dev/preview.png">
+    <meta property="og:url" content="https://chesserly.blitzo.workers.dev/">
+    <meta name="twitter:card" content="summary_large_image">
 
     <script type="application/ld+json">
     {
@@ -18,27 +25,35 @@
     }
     </script>
 
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
-    
-    <!-- Fonts Preconnect -->
-    <link rel="preconnect" href="https://googleapis.com">
-    <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  </head>
-  <body>
-    <!-- Vue Mount Point -->
-    <div id="app"></div>
-    
-    <!-- Vue Entry Script -->
-    <script type="module" src="/src/main.js"></script>
-
-    <!-- Cloudflare Web Analytics -->
-    <script type='module' src='https://cloudflareinsights.com' data-cf-beacon='{"token": "983fba1449f84c66af085b6657d909c7"}'></script>  
-
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-P6L6W8XC"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
     </script>
+
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  </head>
+  <body>
+    <div id="app">
+      <h1>Free Chess Game Analysis</h1>
+      <p>Chesserly is a free chess game review tool. Stockfish checks your moves in your browser and helps you find mistakes and blunders.</p>
+
+      <h2>How do I analyze my chess game?</h2>
+      <p>Import your game from Chess.com or Lichess. Then go through it move by move.</p>
+
+      <h2>What is a blunder?</h2>
+      <p>A blunder is a very bad move. It can lose a piece or even the whole game.</p>
+
+      <h2>What can Chesserly do?</h2>
+      <ul>
+        <li>Label your good and bad moves</li>
+        <li>Show the best move</li>
+        <li>Full opening explorer</li>
+        <li>See insights about your games, so you know what to work on</li>
+      </ul>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
   </body>
 </html>
