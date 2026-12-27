@@ -1,12 +1,12 @@
 <script setup>
   import { ref, onMounted } from 'vue'
   import { auth } from '../firebase'
-  import { 
-    onAuthStateChanged, 
-    signInWithEmailAndPassword, 
-    createUserWithEmailAndPassword, 
+  import {
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
     sendPasswordResetEmail,
-    signOut 
+    signOut
   } from 'firebase/auth'
 
   const currentUser = ref(null)
@@ -248,7 +248,7 @@
     flex-direction: column;
     align-items: center;
     gap: 0.75rem;
-    
+
     /* Hidden by default */
     opacity: 0;
     visibility: hidden;

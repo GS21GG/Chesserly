@@ -2489,3 +2489,21 @@ input:focus-visible {
 .blackeval {
   transition: height 160ms ease-out;
 }
+
+/* ===== BIG SCREENS ===== */
+@media (min-width: 1200px) {
+  .grid-layout {
+    max-width: 2200px;
+    grid-template-columns: auto minmax(0, 1fr) minmax(360px, 440px);
+  }
+
+  /* board size now follows the screen height */
+  .board-wrapper {
+    max-width: min(100%, calc(100dvh - 60px), 62rem);
+  }
+
+  /* imported games have player names, so leave room for them */
+  .board-wrapper:has(.player-bar) {
+    max-width: min(100%, calc(100dvh - 124px), 62rem);
+  }
+}
