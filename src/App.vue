@@ -1,6 +1,11 @@
 <script setup>
   import AuthWidget from './assets/AuthWidget.vue'
   import CookieBanner from './assets/CookieBanner.vue'
+
+  //apply the saved theme at the root so every route gets it on a direct load,
+  //not just Analysis (which used to be the only place setting data-theme)
+  const savedTheme = localStorage.getItem('chesslab_theme') || 'midnight'
+  document.documentElement.setAttribute('data-theme', savedTheme)
 </script>
 
 <template>
@@ -10,7 +15,20 @@
 </template>
 
 <style>
- [data-theme="brown"] {
+  /*default palette (midnight): keeps the page dark before JS runs and on any
+    route; must stay above the [data-theme] blocks so explicit themes win*/
+  :root {
+    --bg-1: #111111; --bg-2: #141414; --bg-3: #181818;
+    --panel-1: #1b1b1b; --panel-2: #121212;
+    --list-1: #222222; --list-2: #191919;
+    --btn-active: #2d2d2d; --btn-idle: #3f3f3f;
+    --title-btn-active-1: #333333; --title-btn-active-2: #111111;
+    --title-btn-idle-1: #4d4d4d; --title-btn-idle-2: #333333;
+    --text-highlight: #e5b85c;
+    --board-light: #c8c8c8; --board-dark: #555555;
+  }
+
+  [data-theme="brown"] {
     --bg-1: #141210; --bg-2: #171513; --bg-3: #1c1916;
     --panel-1: #1e1b18; --panel-2: #141210;
     --list-1: #26221e; --list-2: #1c1916;

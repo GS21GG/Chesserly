@@ -1,5 +1,6 @@
 <script setup>
   import { ref } from 'vue'
+  import PieceSetPicker from './PieceSetPicker.vue'
 
   const props = defineProps({
     isOpen: Boolean,
@@ -108,7 +109,10 @@
               </option>
             </select>
           </div>
-
+          <div class="setting-group">
+            <label>Pieces</label>
+            <PieceSetPicker />
+          </div>
           <!-- Toggles -->
           <div class="setting-group toggles">
             <label class="toggle-label">

@@ -20,6 +20,12 @@
   function gameClick() { navTo('/vsComputer') }
   function puzzlesClick() { navTo('/Puzzles') }
 
+  // Close the mobile menu first so the consent banner is visible right away
+  function privacySettingsClick() {
+    menuOpen.value = false
+    window.resetAnalyticsConsent()
+  }
+
   const activeButton = computed(() => {
     if (route.path === '/Review') return 'import'
     if (route.path === '/Analysis') return 'analyze'
@@ -151,6 +157,24 @@
           </svg>
           <span class="btn-label">Privacy</span>
         </RouterLink>
+
+        <button
+          type="button"
+          class="footer-link"
+          @click="privacySettingsClick()"
+        >
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5" />
+            <path d="M8.5 8.5v.01" />
+            <path d="M16 15.5v.01" />
+            <path d="M12 12v.01" />
+            <path d="M11 17v.01" />
+            <path d="M7 14v.01" />
+          </svg>
+          <span class="btn-label">Privacy Settings</span>
+        </button>
+
+        <p class="copyright">© 2026 Chesserly</p>
       </div>
     </nav>
   </aside>
@@ -231,6 +255,12 @@
     transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
   }
 
+  button.footer-link {
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+  }
+
   .btn:hover:not(:disabled),
   .footer-link:hover {
     background: rgba(255, 255, 255, 0.05);
@@ -262,6 +292,14 @@
     gap: 0.35rem;
     padding-top: 0.75rem;
     border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .copyright {
+    margin: 0.25rem 0 0;
+    padding: 0 0.75rem;
+    font-size: 0.72rem;
+    color: #6f6b64;
+    user-select: none;
   }
 
   .menu-toggle,
