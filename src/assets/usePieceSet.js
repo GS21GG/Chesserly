@@ -1,7 +1,7 @@
 import { ref, watch } from 'vue'
 
 export const PIECE_SETS = [
-  { id: 'spatial-soft', label: 'Soft' },
+  { id: 'chesserly-soft', label: 'Chesserly' },
   { id: 'spatial', label: 'Spatial' },
   { id: 'celtic', label: 'Celtic' }
 ]
