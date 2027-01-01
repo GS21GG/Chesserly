@@ -174,7 +174,7 @@
           <span class="btn-label">Privacy Settings</span>
         </button>
 
-        <p class="copyright">© 2026 Chesserly</p>
+        <p class="copyright">© 2027 Chesserly</p>
       </div>
     </nav>
   </aside>
