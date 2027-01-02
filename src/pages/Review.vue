@@ -887,20 +887,31 @@
     --draw: #d4b77a;
 
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-content: start;
+    align-items: start;
     min-height: 100dvh;
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
     color: var(--ink);
     box-sizing: border-box;
   }
 
   @media (min-width: 768px) {
-    .page-layout { grid-template-columns: auto minmax(0, 1fr); }
+    .page-layout {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: auto;
+      align-items: start;
+    }
   }
 
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   button:disabled { opacity: 0.35; cursor: default; }
   :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   small { color: var(--ink-faint); }
-  .note { margin: 0; color: var(--ink-soft); font-size: 0.9rem; }
+  .note { margin: 0; color: var(--ink-soft); font-size: 0.9rem; line-height: 1.4; }
   .note.bad { color: var(--loss); }
   .note.ok { color: var(--win); }
   .note.pad { padding: 1.25rem; text-align: center; }
@@ -917,17 +928,27 @@
   .import {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 1rem;
     min-width: 0;
     width: 100%;
     max-width: 52rem;
-    padding: clamp(1rem, 2.5vw, 2.25rem);
+    padding: 0.75rem clamp(0.75rem, 2.5vw, 2.25rem) clamp(1.25rem, 3vw, 2.25rem);
+    margin: 0;
     box-sizing: border-box;
+    align-self: start;
+  }
+
+  @media (min-width: 768px) {
+    .import {
+      gap: 1.25rem;
+      padding: clamp(1rem, 2.5vw, 2.25rem);
+    }
   }
 
   /* ---------- Intake card ---------- */
   .intake {
     width: 100%;
+    min-width: 0;
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 14px;
@@ -938,17 +959,18 @@
     display: flex;
     gap: 0.25rem;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    padding: 0.5rem;
+    padding: 0.4rem;
     background: rgba(0, 0, 0, 0.18);
     border-bottom: 1px solid var(--line);
   }
   .tabs::-webkit-scrollbar { display: none; }
   .tabs button {
     flex: 1 0 auto;
-    padding: 0.6rem 1rem;
+    padding: 0.55rem 0.85rem;
     border-radius: 9px;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     font-weight: 600;
     color: var(--ink-faint);
     white-space: nowrap;
@@ -957,31 +979,41 @@
   .tabs button:hover { color: var(--ink-soft); background: rgba(255, 255, 255, 0.04); }
   .tabs .on { background: rgba(255, 255, 255, 0.1); color: var(--ink); }
 
-  .intake-body { display: flex; flex-direction: column; gap: 0.9rem; padding: 1.25rem; }
+  .intake-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 1rem;
+  }
 
-  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+  @media (min-width: 641px) {
+    .intake-body { padding: 1.25rem; gap: 0.9rem; }
+  }
+
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; min-width: 0; }
   .row.spread { justify-content: space-between; }
   .row.end { justify-content: flex-end; }
 
   .field {
     box-sizing: border-box;
     font: inherit;
-    font-size: 0.95rem;
+    font-size: 1rem; /* 16px prevents iOS auto-zoom on focus */
     color: var(--ink);
-    padding: 0.7rem 0.9rem;
+    padding: 0.65rem 0.85rem;
     border: 1px solid var(--line);
     border-radius: 10px;
     background: rgba(0, 0, 0, 0.25);
     transition: border-color 0.15s ease;
+    max-width: 100%;
   }
   .field::placeholder { color: var(--ink-faint); }
   .field:focus { outline: none; border-color: var(--line-strong); }
-  .field.grow { flex: 1 1 14rem; min-width: 0; }
-  .field.small { padding: 0.45rem 0.75rem; font-size: 0.85rem; width: 12rem; max-width: 100%; }
-  textarea.field { width: 100%; resize: vertical; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; line-height: 1.55; }
+  .field.grow { flex: 1 1 12rem; min-width: 0; }
+  .field.small { padding: 0.45rem 0.75rem; font-size: 0.9rem; width: 12rem; max-width: 100%; }
+  textarea.field { width: 100%; resize: vertical; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; line-height: 1.55; }
 
   .btn {
-    padding: 0.7rem 1.35rem;
+    padding: 0.65rem 1.25rem;
     border-radius: 10px;
     background: var(--btn-active, #4a5a32);
     color: #f5f5dc;
@@ -995,21 +1027,22 @@
 
   .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
   .seg button {
-    padding: 0.4rem 0.9rem;
+    padding: 0.4rem 0.85rem;
     border-radius: 8px;
     font-size: 0.85rem;
     font-weight: 600;
     color: var(--ink-faint);
+    white-space: nowrap;
     transition: background 0.15s ease, color 0.15s ease;
   }
   .seg button:hover { color: var(--ink-soft); }
   .seg .on { background: rgba(255, 255, 255, 0.1); color: var(--ink); }
 
-  .period { display: flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; }
-  .period b { min-width: 4.5rem; text-align: center; font-weight: 600; }
+  .period { display: flex; align-items: center; gap: 0.25rem; font-size: 0.88rem; }
+  .period b { min-width: 4.2rem; text-align: center; font-weight: 600; }
   .period button {
-    width: 1.9rem;
-    height: 1.9rem;
+    width: 2rem;
+    height: 2rem;
     border-radius: 8px;
     font-size: 1.2rem;
     line-height: 1;
@@ -1017,14 +1050,14 @@
     transition: background 0.15s ease;
   }
   .period button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.07); color: var(--ink); }
-  .period .sep { width: 0.75rem; }
+  .period .sep { width: 0.5rem; }
 
   /* ---------- Results ---------- */
   .results { display: flex; flex-direction: column; gap: 0.75rem; width: 100%; min-width: 0; }
 
-  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .chips button {
-    padding: 0.3rem 0.75rem;
+    padding: 0.32rem 0.7rem;
     border-radius: 999px;
     font-size: 0.8rem;
     font-weight: 600;
@@ -1036,11 +1069,11 @@
   .chips button.on { color: var(--ink); background: rgba(255, 255, 255, 0.1); }
   .chips small { margin-left: 0.25rem; opacity: 0.7; }
 
-  /* One big box: header on top, list scrolls inside it */
   .games-panel {
     display: flex;
     flex-direction: column;
     min-width: 0;
+    width: 100%;
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 14px;
@@ -1052,17 +1085,17 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.9rem 1.1rem;
+    gap: 0.65rem;
+    padding: 0.85rem 1rem;
     border-bottom: 1px solid var(--line);
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     color: var(--ink-soft);
   }
   .record b { font-weight: 700; margin: 0 0.15rem; }
   .record .w { color: var(--win); }
   .record .l { color: var(--loss); }
   .record .d { color: var(--draw); }
-  .record small { margin-left: 0.3rem; }
+  .record small { margin-left: 0.25rem; }
 
   .games {
     list-style: none;
@@ -1070,6 +1103,7 @@
     padding: 0;
     max-height: 60vh;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
   }
@@ -1079,8 +1113,8 @@
     grid-template-columns: 1.8rem minmax(0, 1fr) 3.4rem 4.8rem 1.4rem;
     align-items: center;
     gap: 1rem;
-    min-height: 4.4rem;
-    padding: 0.8rem 1.1rem;
+    min-height: 4.2rem;
+    padding: 0.75rem 1.1rem;
     border-bottom: 1px solid var(--line);
     cursor: pointer;
     transition: background 0.12s ease;
@@ -1090,7 +1124,7 @@
   .games li:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 
   .piece {
-    font-size: 1.9rem;
+    font-size: 1.8rem;
     line-height: 1;
     text-align: center;
     color: var(--ink);
@@ -1100,36 +1134,38 @@
   .games li:hover .piece { transform: rotate(-8deg); }
 
   .who { min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; }
-  .name { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; }
-  .name b { font-size: 1rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .name small { font-size: 0.8rem; flex: none; }
-  .meta { font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .name { display: flex; align-items: baseline; gap: 0.45rem; min-width: 0; }
+  .name b { font-size: 0.96rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .name small { font-size: 0.78rem; flex: none; }
+  .meta { font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .score {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     color: var(--ink-soft);
     text-align: center;
   }
 
   .tag {
     justify-self: end;
-    padding: 0.22rem 0.7rem;
+    padding: 0.22rem 0.65rem;
     border-radius: 999px;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 700;
     background: rgba(255, 255, 255, 0.08);
     color: var(--ink-soft);
+    white-space: nowrap;
   }
   .tag.win { background: rgba(155, 199, 124, 0.18); color: var(--win); }
   .tag.loss { background: rgba(217, 138, 128, 0.16); color: var(--loss); }
   .tag.draw { background: rgba(212, 183, 122, 0.15); color: var(--draw); }
 
   .del {
-    font-size: 1.2rem;
+    font-size: 1.25rem;
     line-height: 1;
     color: var(--ink-faint);
     opacity: 0;
+    padding: 0.25rem;
     transition: opacity 0.15s ease, color 0.15s ease;
   }
   .games li:hover .del, .games li:focus-within .del { opacity: 1; }
@@ -1146,11 +1182,38 @@
   }
   .more:hover:not(:disabled) { background: rgba(255, 255, 255, 0.03); color: #f5d98a; }
 
-  /* Phones: keep the row short */
+  /* Phones: clean, full-width, zero overflow */
   @media (max-width: 640px) {
-    .import { padding: 1rem; }
-    .games li { grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: 0.7rem; padding: 0.7rem 0.9rem; }
-    .score, .del-spacer, .del { display: none; }
+    .row.spread {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .seg {
+      width: 100%;
+    }
+    .seg button {
+      flex: 1;
+      text-align: center;
+    }
+    .period {
+      justify-content: center;
+      width: 100%;
+    }
+    .field.small {
+      width: 100%;
+    }
+    .games-head {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .games li {
+      grid-template-columns: 1.6rem minmax(0, 1fr) auto auto;
+      gap: 0.6rem;
+      padding: 0.7rem 0.85rem;
+    }
+    .score, .del-spacer {
+      display: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
