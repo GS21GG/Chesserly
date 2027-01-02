@@ -9,6 +9,6 @@ export const PIECE_SETS = [
 const KEY = 'chesslab_pieceSet'
 const saved = localStorage.getItem(KEY)
 
-export const pieceSet = ref(PIECE_SETS.some(s => s.id === saved) ? saved : 'spatial-soft')
+export const pieceSet = ref(PIECE_SETS.some(s => s.id === saved) ? saved : 'chesserly-soft')
 
 watch(pieceSet, id => localStorage.setItem(KEY, id))
