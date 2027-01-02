@@ -477,24 +477,54 @@
     }
   })
 
-  // Mobile: both players share one row (white left, black right)
-  //data for the two player chips on phone
-  const mobilePlayers = computed(() => [
+  // Count pieces on the board. Only the difference is shown.
+  const material = computed(() => {
+    treeVersion.value
+    const count = { q: 0, r: 0, b: 0, n: 0, p: 0 }
+    for (const ch of currentNode.value.fen.split(' ')[0]) {
+      const type = ch.toLowerCase()
+      if (type in count) count[type] += ch === type ? -1 : 1
+    }
+    const white = [], black = []
+    let score = 0
+    for (const [type, n] of Object.entries(count)) {
+      score += n * PIECE_MATERIAL[type]
+      for (let i = 0; i < Math.abs(n); i++) {
+        if (n > 0) white.push('b' + type)
+        else black.push('w' + type)
+      }
+    }
+    return { white, black, score }
+  })
+
+  // Clock times from the PGN (main line only)
+  const clockList = (route.query.pgn?.match(/%clk [\d:.]+/g) || [])
+    .map(s => s.slice(5).replace(/^0:0?/, ''))
+
+  const clocks = computed(() => {
+    treeVersion.value
+    const path = []
+    for (let n = currentNode.value; n.parent; n = n.parent) path.unshift(n)
+    const out = [null, null]
+    let main = moveTree
+    for (let i = 0; i < path.length; i++) {
+      main = main.children[0]
+      if (path[i] !== main) break
+      if (clockList[i]) out[i % 2] = clockList[i]
+    }
+    return out
+  })
+
+  const players = computed(() => [
     {
-      side: 'white',
-      name: whiteName.value,
-      rating: whiteRating.value,
-      isWinner: isWhiteWinner.value,
-      captured: capturedByWhite.value,
-      lead: materialDiff.value > 0 ? materialDiff.value : 0
+      side: 'white', name: whiteName.value, rating: whiteRating.value,
+      isWinner: isWhiteWinner.value, clock: clocks.value[0],
+      captured: material.value.white, lead: Math.max(material.value.score, 0)
     },
     {
-      side: 'black',
-      name: blackName.value,
-      rating: blackRating.value,
-      isWinner: isBlackWinner.value,
-      captured: capturedByBlack.value,
-      lead: materialDiff.value < 0 ? -materialDiff.value : 0
+      side: 'black', name: blackName.value, rating: blackRating.value,
+      isWinner: isBlackWinner.value, clock: clocks.value[1],
+      captured: material.value.black, lead: Math.max(-material.value.score, 0)
     }
   ])
 
@@ -2122,34 +2152,6 @@
     <!-- App title -->
     <Title class="title-slot" />
 
-    <!-- MOBILE TOP BAR: both players in one row -->
-    <div v-if="isMobile" class="mobile-topbar">
-      <div class="mp-players">
-        <template v-if="hasPlayerInfo">
-          <!-- one chip per player -->
-          <div v-for="p in mobilePlayers" :key="p.side" class="mp-chip">
-            <span class="player-color-dot" :class="p.side"></span>
-            <span class="mp-name">{{ p.name }}</span>
-              <!-- crown for the winner -->
-              <svg v-if="p.isWinner" class="mp-crown" viewBox="0 0 24 24" role="img" aria-label="Winner">
-                <path d="M3 7.5l4.6 4.2L12 4.5l4.4 7.2L21 7.5 19.2 18H4.8L3 7.5zM5.2 20h13.6v1.5H5.2V20z" />
-              </svg>
-            <span v-if="p.rating" class="mp-rating">{{ p.rating }}</span>
-            <!-- captured pieces and material lead -->
-            <span v-if="p.captured.length || p.lead" class="mp-captured">
-              <span
-                v-for="(piece, i) in p.captured"
-                :key="p.side + '-c-' + i"
-                class="captured-piece"
-                >{{ PIECE_UNICODE[piece] }}</span
-              >
-              <span v-if="p.lead" class="material-badge">+{{ p.lead }}</span>
-            </span>
-          </div>
-        </template>
-      </div>
-    </div>
-
     <!-- Board area -->
     <div class="board-area">
       <div
@@ -2157,36 +2159,19 @@
         ref="boardRef"
         :style="{ '--last-move-highlight': lastMoveHighlightColor}"
       >
-        <!-- TOP player bar (desktop) -->
-        <div class="player-bar" v-if="hasPlayerInfo && !isMobile">
-          <span class="player-color-dot" :class="topPlayer.side"></span>
-          <span class="player-name">{{ topPlayer.name }}</span>
-          <svg v-if="topPlayer.isWinner" class="winner-crown" viewBox="0 0 24 24" role="img" aria-label="Winner">
-            <path d="M3 7.5l4.6 4.2L12 4.5l4.4 7.2L21 7.5 19.2 18H4.8L3 7.5zM5.2 20h13.6v1.5H5.2V20z" />
-          </svg>
-          <span
-            class="player-rating"
-            v-if="topPlayer.rating"
-            >{{ topPlayer.rating }}</span
-          >
-          <!-- captured pieces for the top player -->
-          <span
-            class="captured-pieces"
-            v-if="(topPlayer.side === 'white' ? capturedByWhite : capturedByBlack).length"
-          >
-            <span
-              v-for="(p, i) in (topPlayer.side === 'white' ? capturedByWhite : capturedByBlack)"
-              :key="'tc-' + i"
-              class="captured-piece"
-              >{{ PIECE_UNICODE[p] }}</span
-            >
-            <span
-              class="material-badge"
-              v-if="topPlayer.side === 'white' ? materialDiff > 0 : materialDiff < 0"
-              >+{{ Math.abs(materialDiff) }}</span
-            >
-          </span>
+      <div class="match-bar" v-if="hasPlayerInfo">
+        <div v-for="p in players" :key="p.side" class="mb-side" :class="p.side">
+          <div class="mb-tag">
+            <b v-if="['1-0', '0-1', '1/2-1/2'].includes(gameResult)" class="mb-score" :class="{ won: p.isWinner }">
+              {{ gameResult === '1/2-1/2' ? '½' : p.isWinner ? 1 : 0 }}
+            </b>
+            <span class="mb-name">{{ p.name }}</span>
+            <span v-if="p.rating" class="mb-rating">{{ p.rating }}</span>
+          </div>
+          <span v-if="p.clock" class="mb-small">{{ p.clock }}</span>
+          <span v-if="p.captured.length || p.lead" class="mb-small">{{ p.captured.map(c => PIECE_UNICODE[c]).join('') }}{{ p.lead ? ' +' + p.lead : '' }}</span>
         </div>
+      </div>
 
         <!-- board and eval bar side by side -->
         <div class="board-row">
@@ -2237,36 +2222,6 @@
           </div>
         </div>
 
-        <!-- BOTTOM player bar (desktop) -->
-        <div class="player-bar bottom" v-if="hasPlayerInfo && !isMobile">
-          <span class="player-color-dot" :class="bottomPlayer.side"></span>
-          <span class="player-name">{{ bottomPlayer.name }}</span>
-          <svg v-if="bottomPlayer.isWinner" class="winner-crown" viewBox="0 0 24 24" role="img" aria-label="Winner">
-            <path d="M3 7.5l4.6 4.2L12 4.5l4.4 7.2L21 7.5 19.2 18H4.8L3 7.5zM5.2 20h13.6v1.5H5.2V20z" />
-          </svg>
-          <span
-            class="player-rating"
-            v-if="bottomPlayer.rating"
-            >{{ bottomPlayer.rating }}</span
-          >
-          <!-- captured pieces for the bottom player -->
-          <span
-            class="captured-pieces"
-            v-if="(bottomPlayer.side === 'white' ? capturedByWhite : capturedByBlack).length"
-          >
-            <span
-              v-for="(p, i) in (bottomPlayer.side === 'white' ? capturedByWhite : capturedByBlack)"
-              :key="'bc-' + i"
-              class="captured-piece"
-              >{{ PIECE_UNICODE[p] }}</span
-            >
-            <span
-              class="material-badge"
-              v-if="bottomPlayer.side === 'white' ? materialDiff > 0 : materialDiff < 0"
-              >+{{ Math.abs(materialDiff) }}</span
-            >
-          </span>
-        </div>
 
         <!-- BOARD TOOLS: MOBILE (prev / scrollable moves / next) -->
         <div v-if="isMobile" class="boardtools mobile-tools">
