@@ -757,736 +757,403 @@
     })
   }
 </script>
-
 <template>
   <div class="page-layout">
     <Title/>
 
-    <main class="import-shell">
-      <div class="page-header">
-        <h1 class="page-title">Import a game</h1>
-        <p class="page-subtitle">Pull recent games, paste PGN/FEN, or open saved reviews.</p>
-      </div>
-
-      <div class="card">
-        <!-- Source tabs -->
-        <nav class="source-tabs" role="tablist" aria-label="Game source">
-          <button
-            v-for="s in sources"
-            :key="s.value"
-            type="button"
-            role="tab"
-            class="source-tab"
-            :class="{ active: importSite === s.value }"
-            :aria-selected="importSite === s.value"
-            @click="importSite = s.value"
-          >{{ s.label }}</button>
+    <main class="import">
+      <section class="intake">
+        <nav class="tabs" role="tablist" aria-label="Game source">
+          <button v-for="s in sources" :key="s.value" type="button" role="tab"
+            :class="{ on: importSite === s.value }" :aria-selected="importSite === s.value"
+            @click="importSite = s.value">{{ s.label }}</button>
         </nav>
 
-        <!-- Chess.com / Lichess -->
-        <section v-if="isOnlineSource" class="controls">
-          <div class="segmented" role="group" aria-label="Import mode">
-            <button type="button" :class="{ active: importMode === 'last' }" @click="importMode = 'last'">Latest game</button>
-            <button type="button" :class="{ active: importMode === 'range' }" @click="importMode = 'range'">By month</button>
-          </div>
-
-          <div class="control-row">
-            <input
-              v-model.trim="username"
-              class="input grow"
-              placeholder="Username"
-              aria-label="Username"
-              autocomplete="off"
-              spellcheck="false"
-              @keyup.enter="importMode === 'range' ? loadMonth() : chessImport()"
-            />
-
-            <button v-if="importMode === 'last'" class="btn" :disabled="loading" @click="chessImport">
-              <span v-if="loading" class="spinner"></span>
-              {{ loading ? 'Loading…' : 'Get game' }}
-            </button>
-
-            <div v-else class="month-nav">
-              <div class="stepper">
-                <button type="button" class="step" :disabled="!canGoPrevMonth || loading" aria-label="Previous month" title="Previous month (←)" @click="shiftMonth(-1)">‹</button>
-                <span class="step-value">{{ monthShort }}</span>
-                <button type="button" class="step" :disabled="!canGoNextMonth || loading" aria-label="Next month" title="Next month (→)" @click="shiftMonth(1)">›</button>
-              </div>
-              <div class="stepper">
-                <button type="button" class="step" :disabled="!canGoPrevYear || loading" aria-label="Previous year" title="Previous year (↓)" @click="shiftYear(-1)">‹</button>
-                <span class="step-value year">{{ periodYear }}</span>
-                <button type="button" class="step" :disabled="!canGoNextYear || loading" aria-label="Next year" title="Next year (↑)" @click="shiftYear(1)">›</button>
-              </div>
-              <span class="spinner-slot"><span v-if="loading" class="spinner small"></span></span>
+        <div class="intake-body">
+          <template v-if="isOnlineSource">
+            <div class="row">
+              <input v-model.trim="username" class="field grow" placeholder="Username" aria-label="Username"
+                autocomplete="off" spellcheck="false"
+                @keyup.enter="importMode === 'range' ? loadMonth() : chessImport()" />
+              <button v-if="importMode === 'last'" class="btn" :disabled="loading" @click="chessImport">
+                {{ loading ? 'Loading…' : 'Get game' }}
+              </button>
             </div>
+
+            <div class="row spread">
+              <div class="seg">
+                <button type="button" :class="{ on: importMode === 'last' }" @click="importMode = 'last'">Latest game</button>
+                <button type="button" :class="{ on: importMode === 'range' }" @click="importMode = 'range'">By month</button>
+              </div>
+
+              <div v-if="importMode === 'range'" class="period">
+                <button type="button" :disabled="!canGoPrevMonth || loading" aria-label="Previous month" title="Previous month (←)" @click="shiftMonth(-1)">‹</button>
+                <b>{{ monthLabel }}</b>
+                <button type="button" :disabled="!canGoNextMonth || loading" aria-label="Next month" title="Next month (→)" @click="shiftMonth(1)">›</button>
+                <span class="sep"></span>
+                <button type="button" :disabled="!canGoPrevYear || loading" aria-label="Previous year" title="Previous year (↓)" @click="shiftYear(-1)">‹</button>
+                <b>{{ periodYear }}</b>
+                <button type="button" :disabled="!canGoNextYear || loading" aria-label="Next year" title="Next year (↑)" @click="shiftYear(1)">›</button>
+              </div>
+            </div>
+          </template>
+
+          <template v-else-if="importSite === 'pgn'">
+            <textarea v-model="pgnText" class="field" rows="6" aria-label="PGN" placeholder="Paste your PGN here"></textarea>
+            <div class="row end">
+              <button class="btn" :disabled="loading" @click="chessImport">{{ loading ? 'Reading…' : 'Load game' }}</button>
+            </div>
+          </template>
+
+          <div v-else-if="importSite === 'fen'" class="row">
+            <input v-model="fenText" class="field grow" placeholder="Paste a FEN position" aria-label="FEN" spellcheck="false" @keyup.enter="chessImport" />
+            <button class="btn" :disabled="loading" @click="chessImport">Open board</button>
           </div>
-        </section>
 
-        <!-- PGN -->
-        <section v-if="importSite === 'pgn'" class="controls">
-          <textarea
-            v-model="pgnText"
-            class="input textarea"
-            rows="5"
-            aria-label="PGN"
-            placeholder='Paste a PGN here&#10;[Event "Casual Game"]&#10;1. e4 e5 2. Nf3 Nc6 3. Bb5 ...'
-          ></textarea>
-          <div class="actions-right">
-            <button class="btn" :disabled="loading" @click="chessImport">
-              <span v-if="loading" class="spinner"></span>
-              {{ loading ? 'Reading…' : 'Load PGN' }}
-            </button>
-          </div>
-        </section>
+          <p v-else-if="!currentUser" class="note">Log in at the top right to see your saved games.</p>
+          <p v-else-if="libraryLoading && !savedGames.length" class="note">Loading your games…</p>
+          <p v-else-if="libraryLoaded && !savedGames.length" class="note">No saved games yet. Analyse a game and it will show up here.</p>
 
-        <!-- FEN -->
-        <section v-if="importSite === 'fen'" class="controls">
-          <div class="control-row">
-            <input
-              v-model="fenText"
-              class="input grow mono"
-              aria-label="FEN"
-              placeholder="Paste a FEN, e.g. rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-              spellcheck="false"
-              @keyup.enter="chessImport"
-            />
-            <button class="btn" :disabled="loading" @click="chessImport">
-              <span v-if="loading" class="spinner"></span>
-              {{ loading ? 'Loading…' : 'Load' }}
-            </button>
-          </div>
-        </section>
-
-        <!-- Library states -->
-        <section v-if="isLibrary && !currentUser" class="empty">
-          <p class="empty-title">Log in to see your library</p>
-          <p class="empty-text">Use the login button at the top right corner.</p>
-        </section>
-        <section v-else-if="isLibrary && libraryLoading && !savedGames.length" class="empty">
-          <span class="spinner small"></span>
-        </section>
-        <section v-else-if="isLibrary && libraryLoaded && !savedGames.length" class="empty">
-          <p class="empty-title">Your library is empty</p>
-          <p class="empty-text">Analyse a game and it will be saved here.</p>
-        </section>
-
-        <!-- Notices -->
-        <div v-if="error" class="notice error">{{ error }}</div>
-        <div v-if="info" class="notice warn">
-          <p>{{ info }}</p>
-          <button v-if="showChessComDelayWarning" type="button" class="link-btn" @click="importSite = 'pgn'">Paste a PGN instead</button>
+          <p v-if="error" class="note bad">{{ error }}</p>
+          <p v-if="info" class="note">
+            {{ info }}
+            <button v-if="showChessComDelayWarning" type="button" class="text-action" @click="importSite = 'pgn'">Paste a PGN instead</button>
+          </p>
+          <p v-if="saveStatus" class="note ok">{{ saveStatus }}</p>
         </div>
-        <div v-if="saveStatus" class="notice ok">{{ saveStatus }}</div>
+      </section>
 
-        <!-- Results -->
-        <section v-if="activeSource.length" class="results">
-          <div class="results-bar">
-            <div class="record">
-              <span class="w">{{ overallStats.w }}W</span>
-              <span class="l">{{ overallStats.l }}L</span>
-              <span class="d">{{ overallStats.d }}D</span>
-              <span class="count">{{ countLabel }}</span>
-            </div>
+      <section v-if="activeSource.length" class="results">
+        <div v-if="timeControlTabs.length > 2" class="chips">
+          <button v-for="tab in timeControlTabs" :key="tab.value" type="button"
+            :class="{ on: tcFilter === tab.value }" @click="tcFilter = tab.value">
+            {{ tab.label }} <small>{{ tab.count }}</small>
+          </button>
+        </div>
 
-            <div v-if="activeSource.length > 1" class="search-wrap">
-              <input v-model="opponentSearch" class="input search" placeholder="Search player" aria-label="Search by player" spellcheck="false" />
-              <button v-if="opponentSearch" type="button" class="clear-btn" aria-label="Clear search" @click="clearSearch">×</button>
-            </div>
-          </div>
+        <div class="games-panel">
+          <header class="games-head">
+            <span class="record">
+              <b class="w">{{ overallStats.w }}</b> won
+              <b class="l">{{ overallStats.l }}</b> lost
+              <b class="d">{{ overallStats.d }}</b> drawn
+              <small>· {{ countLabel }}</small>
+            </span>
+            <input v-if="activeSource.length > 1" v-model="opponentSearch" type="search" class="field small"
+              placeholder="Find a player" aria-label="Find a player" spellcheck="false" />
+          </header>
 
-          <div v-if="rows.length" class="winbar" aria-hidden="true">
-            <span class="w" :style="{ flexGrow: overallStats.w }"></span>
-            <span class="d" :style="{ flexGrow: overallStats.d }"></span>
-            <span class="l" :style="{ flexGrow: overallStats.l }"></span>
-          </div>
-
-          <div v-if="timeControlTabs.length > 2" class="chips">
-            <button
-              v-for="tab in timeControlTabs"
-              :key="tab.value"
-              type="button"
-              class="chip"
-              :class="{ active: tcFilter === tab.value }"
-              @click="tcFilter = tab.value"
-            >{{ tab.label }}<span class="chip-count">{{ tab.count }}</span></button>
-          </div>
-
-          <div class="list">
-            <div
-              v-for="r in rows"
-              :key="r.key"
-              class="row"
-              :class="[r.outcome, { selected: isSelected(r.game) }]"
-              role="button"
-              tabindex="0"
-              @click="selectGame(r.game)"
-              @keydown.enter.prevent="selectGame(r.game)"
-            >
-              <span class="dot" :class="r.myColor.toLowerCase()" :title="'You played ' + r.myColor.toLowerCase()"></span>
+          <ul class="games">
+            <li v-for="r in rows" :key="r.key" role="button" tabindex="0"
+              @click="selectGame(r.game); analyseGame()"
+              @keydown.enter.prevent="selectGame(r.game); analyseGame()">
+              <span class="piece" :class="r.myColor.toLowerCase()" :title="'You played ' + r.myColor">{{ r.myColor === 'White' ? '♔' : '♚' }}</span>
 
               <span class="who">
-                <span class="opponent">{{ r.opponent }}</span>
-                <span class="rating">{{ r.oppRating }}</span>
+                <span class="name"><b>{{ r.opponent }}</b> <small>{{ r.oppRating || '—' }}</small></span>
+                <small class="meta">{{ TC_LABELS[tcKey(r.game)] }}<template v-if="formatDate(r.game)"> · {{ formatDate(r.game) }}</template></small>
               </span>
 
-              <span class="meta">
-                {{ TC_LABELS[tcKey(r.game)] }}<template v-if="formatDate(r.game)"> · {{ formatDate(r.game) }}</template>
-              </span>
+              <span class="score">{{ r.result }}</span>
+              <span class="tag" :class="r.outcome">{{ r.outcome === 'win' ? 'Won' : r.outcome === 'loss' ? 'Lost' : 'Draw' }}</span>
 
-              <span class="result">{{ r.result }}</span>
+              <button v-if="r.game.id" type="button" class="del" aria-label="Delete game" title="Delete game"
+                @click.stop="deleteSavedGame(r.game.id, $event)">×</button>
+              <span v-else class="del-spacer"></span>
+            </li>
+          </ul>
 
-              <button
-                v-if="r.game.id"
-                type="button"
-                class="delete"
-                aria-label="Delete game"
-                title="Delete game"
-                @click="deleteSavedGame(r.game.id, $event)"
-              >×</button>
-            </div>
-
-            <p v-if="rows.length === 0" class="no-match">No games match your filters.</p>
-          </div>
-
-          <button
-            v-if="isLibrary && hasMore"
-            type="button"
-            class="more-btn"
-            :disabled="libraryLoading"
-            @click="fetchSavedGames(true)"
-          >
-            <span v-if="libraryLoading" class="spinner small"></span>
-            {{ libraryLoading ? 'Loading…' : 'View more' }}
+          <p v-if="!rows.length" class="note pad">No games match. Try another name or filter.</p>
+          <button v-if="isLibrary && hasMore" type="button" class="more" :disabled="libraryLoading" @click="fetchSavedGames(true)">
+            {{ libraryLoading ? 'Loading…' : 'Show more games' }}
           </button>
-        </section>
-      </div>
-
-      <!-- Selected game bar -->
-      <div v-if="selectedGame && importSite !== 'fen'" class="selection-bar">
-        <span class="sel-players">
-          {{ selectedGame.white.username }} <em>{{ selectedGame.white.rating }}</em>
-          <span class="vs">vs</span>
-          {{ selectedGame.black.username }} <em>{{ selectedGame.black.rating }}</em>
-        </span>
-        <button class="btn" @click="analyseGame">Analyse</button>
-      </div>
+        </div>
+      </section>
     </main>
   </div>
 </template>
 
 <style scoped>
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap');
-
   .page-layout {
-    --ink: #eeeae0;
-    --ink-soft: rgba(238, 234, 224, 0.68);
-    --ink-faint: rgba(238, 234, 224, 0.42);
-    --line: rgba(255, 255, 255, 0.065);
-    --line-strong: rgba(255, 255, 255, 0.14);
-    --surface: var(--panel-1, #1f1e1b);
+    --ink: var(--text-main, #eeeae0);
+    --ink-soft: rgba(238, 234, 224, 0.7);
+    --ink-faint: rgba(238, 234, 224, 0.45);
+    --line: rgba(255, 255, 255, 0.07);
+    --line-strong: rgba(255, 255, 255, 0.15);
+    --panel: var(--panel-1, #22211e);
+    --gold: var(--text-highlight, #e5b85c);
     --win: #9bc77c;
     --loss: #d98a80;
     --draw: #d4b77a;
-    --gold: var(--text-highlight, #e5b85c);
 
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     display: grid;
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
-    padding: clamp(0.75rem, 2vw, 1.25rem);
-    box-sizing: border-box;
+    min-height: 100dvh;
     color: var(--ink);
+    box-sizing: border-box;
   }
 
   @media (min-width: 768px) {
-    .page-layout { grid-template-columns: auto minmax(0, 1fr); gap: 1.5rem; }
+    .page-layout { grid-template-columns: auto minmax(0, 1fr); }
   }
 
-  .import-shell {
-    width: 100%;
-    max-width: 640px;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    gap: 1.1rem;
-    min-width: 0;
-    padding-bottom: 4.5rem;
-  }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:disabled { opacity: 0.35; cursor: default; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  small { color: var(--ink-faint); }
+  .note { margin: 0; color: var(--ink-soft); font-size: 0.9rem; }
+  .note.bad { color: var(--loss); }
+  .note.ok { color: var(--win); }
+  .note.pad { padding: 1.25rem; text-align: center; }
 
-  .page-header {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-    margin-top: 0.25rem;
-  }
-
-  .page-title {
-    margin: 0;
-    font-size: 1.4rem;
+  .text-action {
+    color: var(--gold);
+    font-size: 0.88rem;
     font-weight: 600;
-    letter-spacing: -0.015em;
-    color: var(--ink);
+    transition: color 0.15s ease;
+  }
+  .text-action:hover:not(:disabled) { color: #f5d98a; }
+
+  /* ---------- Page ---------- */
+  .import {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+    width: 100%;
+    max-width: 52rem;
+    padding: clamp(1rem, 2.5vw, 2.25rem);
+    box-sizing: border-box;
   }
 
-  .page-subtitle {
-    margin: 0;
-    font-size: 0.82rem;
-    color: var(--ink-faint);
-  }
-
-  .card {
-    border-radius: 14px;
+  /* ---------- Intake card ---------- */
+  .intake {
+    width: 100%;
+    background: var(--panel);
     border: 1px solid var(--line);
-    background: var(--surface);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+    border-radius: 14px;
     overflow: hidden;
   }
 
-  /* ---------- Source tabs ---------- */
-  .source-tabs {
+  .tabs {
     display: flex;
-    gap: 1.35rem;
-    padding: 0 1.25rem;
+    gap: 0.25rem;
     overflow-x: auto;
-    border-bottom: 1px solid var(--line);
     scrollbar-width: none;
-  }
-  .source-tabs::-webkit-scrollbar { display: none; }
-
-  .source-tab {
-    position: relative;
-    padding: 0.95rem 0;
-    border: none;
-    background: transparent;
-    color: var(--ink-faint);
-    font: inherit;
-    font-size: 0.85rem;
-    font-weight: 500;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: color 0.15s ease;
-  }
-  .source-tab:hover { color: var(--ink-soft); }
-  .source-tab.active { color: var(--ink); font-weight: 600; }
-  .source-tab.active::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -1px;
-    height: 2px;
-    border-radius: 2px 2px 0 0;
-    background: var(--gold);
-  }
-
-  /* ---------- Controls ---------- */
-  .controls {
-    display: flex;
-    flex-direction: column;
-    gap: 0.95rem;
-    padding: 1.25rem;
-  }
-
-  .segmented {
-    display: inline-flex;
-    align-self: flex-start;
-    gap: 2px;
-    padding: 3px;
-    border-radius: 9px;
-    border: 1px solid var(--line);
-    background: rgba(0, 0, 0, 0.25);
-  }
-  .segmented button {
-    padding: 0.32rem 0.85rem;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--ink-faint);
-    font: inherit;
-    font-size: 0.78rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-  .segmented button:hover { color: var(--ink-soft); }
-  .segmented button.active { background: rgba(255, 255, 255, 0.1); color: var(--ink); }
-
-  .control-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.65rem;
-  }
-
-  .input {
-    box-sizing: border-box;
-    padding: 0.62rem 0.88rem;
-    border: 1px solid var(--line);
-    border-radius: 9px;
-    background: rgba(0, 0, 0, 0.22);
-    color: var(--ink);
-    font: inherit;
-    font-size: 0.9rem;
-    transition: border-color 0.15s ease, background 0.15s ease;
-  }
-  .input::placeholder { color: var(--ink-faint); }
-  .input:focus {
-    outline: none;
-    border-color: var(--line-strong);
-    background: rgba(0, 0, 0, 0.3);
-  }
-  .input.grow { flex: 1 1 10rem; min-width: 0; }
-  .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
-
-  .textarea {
-    width: 100%;
-    resize: vertical;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.78rem;
-    line-height: 1.55;
-  }
-
-  .actions-right { display: flex; justify-content: flex-end; }
-
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45rem;
-    padding: 0.62rem 1.15rem;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 9px;
-    background: var(--btn-active, #5a6b3d);
-    color: #f5f5dc;
-    font: inherit;
-    font-size: 0.85rem;
-    font-weight: 500;
-    cursor: pointer;
-    white-space: nowrap;
-    flex: 0 0 auto;
-    transition: background 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
-  }
-  .btn:hover:not(:disabled) { background: var(--btn-idle, #6b7d49); }
-  .btn:active:not(:disabled) { transform: translateY(1px); }
-  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-  .spinner {
-    width: 0.75rem;
-    height: 0.75rem;
-    border-radius: 50%;
-    border: 1.5px solid rgba(245, 245, 220, 0.25);
-    border-top-color: #f5f5dc;
-    animation: spin 0.7s linear infinite;
-  }
-  .spinner.small { border-color: rgba(255, 255, 255, 0.12); border-top-color: var(--ink-soft); }
-  .spinner-slot { display: inline-flex; width: 0.75rem; height: 0.75rem; flex: 0 0 auto; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* ---------- Month steppers ---------- */
-  .month-nav { display: inline-flex; align-items: center; gap: 0.5rem; flex: 0 0 auto; }
-
-  .stepper {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    padding: 2px;
-    border-radius: 8px;
-    border: 1px solid var(--line);
+    padding: 0.5rem;
     background: rgba(0, 0, 0, 0.18);
+    border-bottom: 1px solid var(--line);
   }
-
-  .step {
-    width: 1.55rem;
-    height: 1.65rem;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button {
+    flex: 1 0 auto;
+    padding: 0.6rem 1rem;
+    border-radius: 9px;
+    font-size: 0.9rem;
+    font-weight: 600;
     color: var(--ink-faint);
-    font-size: 1.1rem;
-    line-height: 1;
-    cursor: pointer;
+    white-space: nowrap;
     transition: color 0.15s ease, background 0.15s ease;
   }
-  .step:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); color: var(--ink); }
-  .step:disabled { opacity: 0.2; cursor: not-allowed; }
+  .tabs button:hover { color: var(--ink-soft); background: rgba(255, 255, 255, 0.04); }
+  .tabs .on { background: rgba(255, 255, 255, 0.1); color: var(--ink); }
 
-  .step-value { min-width: 2.3rem; text-align: center; font-weight: 500; font-size: 0.85rem; }
-  .step-value.year { min-width: 2.9rem; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--ink-soft); }
+  .intake-body { display: flex; flex-direction: column; gap: 0.9rem; padding: 1.25rem; }
 
-  /* ---------- Notices ---------- */
-  .notice {
-    margin: 0 1.25rem 1rem;
-    padding: 0.65rem 0.85rem;
-    border-radius: 9px;
-    border: 1px solid transparent;
-    font-size: 0.82rem;
-    line-height: 1.45;
-  }
-  .notice p { margin: 0; }
-  .notice.error { color: var(--loss); background: rgba(217, 138, 128, 0.08); border-color: rgba(217, 138, 128, 0.18); }
-  .notice.warn {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.3rem 1rem;
-    color: var(--draw);
-    background: rgba(212, 183, 122, 0.08);
-    border-color: rgba(212, 183, 122, 0.18);
-  }
-  .notice.ok { color: var(--win); background: rgba(155, 199, 124, 0.08); border-color: rgba(155, 199, 124, 0.18); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+  .row.spread { justify-content: space-between; }
+  .row.end { justify-content: flex-end; }
 
-  .link-btn {
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--ink);
+  .field {
+    box-sizing: border-box;
     font: inherit;
-    font-weight: 500;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
+    font-size: 0.95rem;
+    color: var(--ink);
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.25);
+    transition: border-color 0.15s ease;
   }
+  .field::placeholder { color: var(--ink-faint); }
+  .field:focus { outline: none; border-color: var(--line-strong); }
+  .field.grow { flex: 1 1 14rem; min-width: 0; }
+  .field.small { padding: 0.45rem 0.75rem; font-size: 0.85rem; width: 12rem; max-width: 100%; }
+  textarea.field { width: 100%; resize: vertical; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; line-height: 1.55; }
 
-  /* ---------- Empty states ---------- */
-  .empty { display: flex; flex-direction: column; align-items: center; padding: 2.5rem 1rem; text-align: center; }
-  .empty-title { margin: 0 0 0.3rem; font-size: 1rem; font-weight: 600; color: var(--ink); }
-  .empty-text { margin: 0; font-size: 0.82rem; color: var(--ink-faint); }
+  .btn {
+    padding: 0.7rem 1.35rem;
+    border-radius: 10px;
+    background: var(--btn-active, #4a5a32);
+    color: #f5f5dc;
+    font-weight: 700;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+  .btn:hover:not(:disabled) { background: var(--btn-idle, #5d7140); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+
+  .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+  .seg button {
+    padding: 0.4rem 0.9rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ink-faint);
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .seg button:hover { color: var(--ink-soft); }
+  .seg .on { background: rgba(255, 255, 255, 0.1); color: var(--ink); }
+
+  .period { display: flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; }
+  .period b { min-width: 4.5rem; text-align: center; font-weight: 600; }
+  .period button {
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 8px;
+    font-size: 1.2rem;
+    line-height: 1;
+    color: var(--ink-soft);
+    transition: background 0.15s ease;
+  }
+  .period button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.07); color: var(--ink); }
+  .period .sep { width: 0.75rem; }
 
   /* ---------- Results ---------- */
-  .results { border-top: 1px solid var(--line); }
+  .results { display: flex; flex-direction: column; gap: 0.75rem; width: 100%; min-width: 0; }
 
-  .results-bar {
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chips button {
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ink-faint);
+    background: rgba(255, 255, 255, 0.04);
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+  .chips button:hover { color: var(--ink-soft); }
+  .chips button.on { color: var(--ink); background: rgba(255, 255, 255, 0.1); }
+  .chips small { margin-left: 0.25rem; opacity: 0.7; }
+
+  /* One big box: header on top, list scrolls inside it */
+  .games-panel {
     display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .games-head {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 1rem 1.25rem 0.75rem;
+    padding: 0.9rem 1.1rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9rem;
+    color: var(--ink-soft);
   }
-
-  .record {
-    display: flex;
-    align-items: baseline;
-    gap: 0.6rem;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.75rem;
-    font-weight: 600;
-    white-space: nowrap;
-  }
+  .record b { font-weight: 700; margin: 0 0.15rem; }
   .record .w { color: var(--win); }
   .record .l { color: var(--loss); }
   .record .d { color: var(--draw); }
-  .record .count { margin-left: 0.25rem; color: var(--ink-faint); font-weight: 500; }
+  .record small { margin-left: 0.3rem; }
 
-  .search-wrap { position: relative; flex: 0 1 9.5rem; min-width: 0; }
-  .search { width: 100%; padding: 0.34rem 1.6rem 0.34rem 0.65rem; font-size: 0.78rem; }
-
-  .clear-btn {
-    position: absolute;
-    right: 0.2rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 1.3rem;
-    height: 1.3rem;
-    border: none;
-    border-radius: 5px;
-    background: transparent;
-    color: var(--ink-faint);
-    font-size: 0.95rem;
-    line-height: 1;
-    cursor: pointer;
-  }
-  .clear-btn:hover { color: var(--ink); }
-
-  /* thin win / draw / loss bar */
-  .winbar {
-    display: flex;
-    height: 3px;
-    margin: 0 1.25rem 1rem;
-    border-radius: 999px;
-    overflow: hidden;
-    background: var(--line);
-  }
-  .winbar span { flex-basis: 0; min-width: 0; transition: flex-grow 0.2s ease; }
-  .winbar .w { background: var(--win); }
-  .winbar .d { background: var(--draw); }
-  .winbar .l { background: var(--loss); }
-
-  /* time control filter chips */
-  .chips {
-    display: flex;
-    gap: 0.5rem;
-    padding: 0 1.25rem 0.9rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .chips::-webkit-scrollbar { display: none; }
-
-  .chip {
-    flex: 0 0 auto;
-    padding: 0.26rem 0.65rem;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.03);
-    color: var(--ink-faint);
-    font: inherit;
-    font-size: 0.76rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
-  }
-  .chip:hover { color: var(--ink-soft); background: rgba(255, 255, 255, 0.06); }
-  .chip.active {
-    color: var(--ink);
-    background: rgba(255, 255, 255, 0.08);
-    border-color: var(--line-strong);
-  }
-  .chip-count { margin-left: 0.3rem; font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; opacity: 0.65; }
-
-  /* ---------- Game rows ---------- */
-  .list {
-    max-height: 56vh;
+  .games {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 60vh;
     overflow-y: auto;
-    border-top: 1px solid var(--line);
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
   }
 
-  .row {
-    display: flex;
+  .games li {
+    display: grid;
+    grid-template-columns: 1.8rem minmax(0, 1fr) 3.4rem 4.8rem 1.4rem;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.72rem 1.25rem;
+    gap: 1rem;
+    min-height: 4.4rem;
+    padding: 0.8rem 1.1rem;
     border-bottom: 1px solid var(--line);
-    border-left: 2px solid transparent;
     cursor: pointer;
-    outline: none;
-    transition: background 0.12s ease, border-color 0.12s ease;
+    transition: background 0.12s ease;
   }
-  .row:last-child { border-bottom: none; }
-  .row:hover { background: rgba(255, 255, 255, 0.035); }
-  .row:focus-visible { background: rgba(255, 255, 255, 0.055); }
-  .row.selected {
-    background: rgba(255, 255, 255, 0.065);
-    border-left-color: var(--gold);
-  }
+  .games li:last-child { border-bottom: 0; }
+  .games li:hover { background: rgba(255, 255, 255, 0.04); }
+  .games li:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 
-  /* shows the colour you played */
-  .dot {
-    flex: 0 0 auto;
-    width: 0.6rem;
-    height: 0.6rem;
-    border-radius: 50%;
-    border: 1px solid var(--ink-faint);
-  }
-  .dot.white { background: var(--ink); border-color: var(--ink); }
-  .dot.black { background: #111; }
-
-  .who { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 0.5rem; }
-
-  .opponent {
-    min-width: 0;
-    font-weight: 500;
-    font-size: 0.88rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .rating { flex: 0 0 auto; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--ink-faint); }
-
-  .meta { flex: 0 0 auto; font-size: 0.74rem; color: var(--ink-faint); white-space: nowrap; }
-
-  .result {
-    flex: 0 0 auto;
-    min-width: 2.4rem;
-    text-align: right;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.76rem;
-    font-weight: 600;
-  }
-  .row.win .result { color: var(--win); }
-  .row.loss .result { color: var(--loss); }
-  .row.draw .result { color: var(--draw); }
-
-  /* delete button only appears on hover (always visible on touch screens) */
-  .delete {
-    flex: 0 0 auto;
-    width: 1.4rem;
-    height: 1.4rem;
-    border: none;
-    border-radius: 5px;
-    background: transparent;
-    color: var(--ink-faint);
-    font-size: 1rem;
+  .piece {
+    font-size: 1.9rem;
     line-height: 1;
-    cursor: pointer;
+    text-align: center;
+    color: var(--ink);
+    transition: transform 0.15s ease;
+  }
+  .piece.black { color: var(--ink-soft); }
+  .games li:hover .piece { transform: rotate(-8deg); }
+
+  .who { min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+  .name { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; }
+  .name b { font-size: 1rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .name small { font-size: 0.8rem; flex: none; }
+  .meta { font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .score {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    text-align: center;
+  }
+
+  .tag {
+    justify-self: end;
+    padding: 0.22rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--ink-soft);
+  }
+  .tag.win { background: rgba(155, 199, 124, 0.18); color: var(--win); }
+  .tag.loss { background: rgba(217, 138, 128, 0.16); color: var(--loss); }
+  .tag.draw { background: rgba(212, 183, 122, 0.15); color: var(--draw); }
+
+  .del {
+    font-size: 1.2rem;
+    line-height: 1;
+    color: var(--ink-faint);
     opacity: 0;
     transition: opacity 0.15s ease, color 0.15s ease;
   }
-  .row:hover .delete, .row:focus-within .delete { opacity: 1; }
-  .delete:hover { color: var(--loss); }
-  @media (hover: none) { .delete { opacity: 1; } }
+  .games li:hover .del, .games li:focus-within .del { opacity: 1; }
+  .del:hover { color: var(--loss); }
+  @media (hover: none) { .del { opacity: 1; } }
 
-  .no-match { margin: 0; padding: 1.25rem; text-align: center; font-size: 0.82rem; color: var(--ink-faint); }
-
-  .more-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    width: 100%;
+  .more {
     padding: 0.85rem;
-    border: none;
     border-top: 1px solid var(--line);
-    background: transparent;
-    color: var(--ink-soft);
-    font: inherit;
-    font-size: 0.82rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: color 0.15s ease, background 0.15s ease;
-  }
-  .more-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.03); color: var(--ink); }
-  .more-btn:disabled { opacity: 0.6; cursor: default; }
-
-  /* ---------- Selected game bar ---------- */
-  .selection-bar {
-    position: sticky;
-    bottom: 0.75rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.5rem 0.55rem 0.5rem 1.05rem;
-    border-radius: 12px;
-    border: 1px solid var(--line-strong);
-    background: var(--surface);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
-    backdrop-filter: blur(10px);
-    z-index: 10;
-  }
-
-  .sel-players {
-    min-width: 0;
     font-size: 0.85rem;
-    font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-weight: 600;
+    color: var(--gold);
+    transition: background 0.15s ease, color 0.15s ease;
   }
-  .sel-players em { font-style: normal; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 500; color: var(--ink-faint); }
-  .sel-players .vs { margin: 0 0.35rem; color: var(--ink-faint); font-weight: 400; }
+  .more:hover:not(:disabled) { background: rgba(255, 255, 255, 0.03); color: #f5d98a; }
 
-  /* ---------- Small screens ---------- */
-  @media (max-width: 560px) {
-    .controls { padding: 1rem; }
-    .control-row .btn { flex: 1 1 100%; }
-    .month-nav { flex: 1 1 100%; justify-content: space-between; }
-    .meta { display: none; }
-    .results-bar, .chips, .row, .source-tabs { padding-left: 1rem; padding-right: 1rem; }
-    .winbar { margin-left: 1rem; margin-right: 1rem; }
-    .notice { margin-left: 1rem; margin-right: 1rem; }
-    .search-wrap { flex-basis: 7rem; }
+  /* Phones: keep the row short */
+  @media (max-width: 640px) {
+    .import { padding: 1rem; }
+    .games li { grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: 0.7rem; padding: 0.7rem 0.9rem; }
+    .score, .del-spacer, .del { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .piece, .games li, .btn, .tabs button, .seg button, .text-action, .more { transition: none; }
   }
 </style>
